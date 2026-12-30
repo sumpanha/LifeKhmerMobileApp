@@ -70,12 +70,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   Future<void> _pickDateOfBirth() async {
     final now = DateTime.now();
-    final initial = _dateOfBirth ?? DateTime(now.year - 25, now.month, now.day);
+    final lastDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(days: 1));
+    var initial = _dateOfBirth ?? DateTime(now.year - 25, now.month, now.day);
+    if (initial.isAfter(lastDate)) initial = lastDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial.isAfter(now) ? now : initial,
+      initialDate: initial,
       firstDate: DateTime(1900),
-      lastDate: now,
+      lastDate: lastDate,
     );
     if (picked != null && mounted) {
       setState(() => _dateOfBirth = picked);

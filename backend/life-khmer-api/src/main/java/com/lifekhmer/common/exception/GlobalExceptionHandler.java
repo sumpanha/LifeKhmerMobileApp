@@ -14,6 +14,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -100,6 +102,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> unreadable(HttpMessageNotReadableException exception,
                                                        HttpServletRequest request) {
         return response(HttpStatus.BAD_REQUEST, "Malformed JSON request", request, null);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> uploadTooLarge(MaxUploadSizeExceededException exception,
+                                                           HttpServletRequest request) {
+        return response(HttpStatus.PAYLOAD_TOO_LARGE,
+                "Uploaded image exceeds the maximum allowed size", request, null);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ApiErrorResponse> multipart(MultipartException exception,
+                                                      HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "Malformed multipart request", request, null);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

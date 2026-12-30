@@ -89,7 +89,9 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
           );
       ref.invalidate(healthMeasurementsProvider);
       if (widget.familyMemberId != null) {
-        ref.invalidate(familyMemberMeasurementsProvider(widget.familyMemberId!));
+        ref.invalidate(
+          familyMemberMeasurementsProvider(widget.familyMemberId!),
+        );
       }
       ref.invalidate(dashboardSummaryProvider);
       if (!mounted) return;

@@ -35,7 +35,9 @@ class FamilyMember {
   static String? _dateOnly(dynamic value) {
     if (value == null) return null;
     final text = value.toString();
-    return text.isEmpty ? null : (text.length >= 10 ? text.substring(0, 10) : text);
+    return text.isEmpty
+        ? null
+        : (text.length >= 10 ? text.substring(0, 10) : text);
   }
 
   static DateTime? _parseDate(dynamic value) {

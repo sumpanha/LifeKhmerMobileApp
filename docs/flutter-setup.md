@@ -56,7 +56,7 @@ Without configuration, an Android build defaults to `http://10.0.2.2:8090/api/v1
 - **Linux desktop or web:** the default `http://localhost:8090/api/v1/` works. For web, add the browser origin to `CORS_ALLOWED_ORIGINS` on the backend.
 - **Deployed backend:** set the Server URL or `API_BASE_URL` to its HTTPS address, for example `https://api.example.com/api/v1/`.
 
-Debug and profile Android builds permit cleartext HTTP for local development (`android/app/src/debug` and `android/app/src/profile` manifests). Release builds block cleartext HTTP, so production must use HTTPS.
+Android and iOS builds permit cleartext HTTP for local development/LAN testing (`AndroidManifest.xml` enables cleartext traffic and `Info.plist` allows local network HTTP). Production deployments should still use HTTPS.
 
 ### Install on a physical phone over USB
 

@@ -35,8 +35,7 @@ class FoodAnalysis {
       vitamins: _parseVitamins(json['vitamins']),
       recommendation:
           (json['recommendation'] as String?)?.toUpperCase() ?? 'MODERATE',
-      recommendationReason:
-          json['recommendationReason'] as String? ?? '',
+      recommendationReason: json['recommendationReason'] as String? ?? '',
       isEstimate: json['isEstimate'] as bool? ?? true,
       disclaimer: json['disclaimer'] as String? ?? '',
       createdAt: json['createdAt'] == null
@@ -62,6 +61,13 @@ class FoodAnalysis {
   final bool isEstimate;
   final String disclaimer;
   final DateTime? createdAt;
+
+  double get confidencePercent {
+    final value = confidence > 0 && confidence <= 1
+        ? confidence * 100
+        : confidence;
+    return value.clamp(0, 100).toDouble();
+  }
 
   static List<VitaminInfo> _parseVitamins(dynamic value) {
     if (value is! List) return const [];

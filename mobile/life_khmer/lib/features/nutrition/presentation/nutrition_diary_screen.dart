@@ -93,50 +93,10 @@ class _NutritionDiaryScreenState extends ConsumerState<NutritionDiaryScreen> {
 
   Future<void> _editSugarLimit(NutritionSummary summary) async {
     final l10n = context.l10n;
-    final controller = TextEditingController(
-      text: summary.dailySugarLimitG.toStringAsFixed(0),
-    );
     final value = await showDialog<double>(
       context: context,
-      builder: (dialogContext) {
-        String? error;
-        return StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title: Text(l10n.nutritionEditSugarLimit),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: l10n.nutritionSugarLimitLabel,
-                errorText: error,
-                prefixIcon: const Icon(Icons.cake_outlined),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final parsed = double.tryParse(
-                    controller.text.trim().replaceAll(',', '.'),
-                  );
-                  if (parsed == null || parsed <= 0 || parsed > 2000) {
-                    setState(() => error = l10n.nutritionSugarLimitInvalid);
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(parsed);
-                },
-                child: Text(l10n.commonSave),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (_) => _SugarLimitDialog(initialValue: summary.dailySugarLimitG),
     );
-    controller.dispose();
     if (value == null || !mounted) return;
     final user = ref.read(authControllerProvider).user;
     if (user == null) return;
@@ -695,6 +655,66 @@ class _MealCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _SugarLimitDialog extends StatefulWidget {
+  const _SugarLimitDialog({required this.initialValue});
+
+  final double initialValue;
+
+  @override
+  State<_SugarLimitDialog> createState() => _SugarLimitDialogState();
+}
+
+class _SugarLimitDialogState extends State<_SugarLimitDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue.toStringAsFixed(0),
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final l10n = context.l10n;
+    final parsed = double.tryParse(
+      _controller.text.trim().replaceAll(',', '.'),
+    );
+    if (parsed == null || parsed <= 0 || parsed > 2000) {
+      setState(() => _error = l10n.nutritionSugarLimitInvalid);
+      return;
+    }
+    Navigator.of(context).pop(parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.nutritionEditSugarLimit),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(
+          labelText: l10n.nutritionSugarLimitLabel,
+          errorText: _error,
+          prefixIcon: const Icon(Icons.cake_outlined),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(l10n.commonSave)),
+      ],
     );
   }
 }

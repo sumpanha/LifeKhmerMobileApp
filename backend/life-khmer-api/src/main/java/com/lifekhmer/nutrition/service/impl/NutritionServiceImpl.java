@@ -68,7 +68,10 @@ public class NutritionServiceImpl implements NutritionService {
     @Override
     @Transactional(readOnly = true)
     public Page<FoodResponse> foods(String q, int p, int s) {
-        Pageable page = PageRequest.of(p, Math.min(s, 100), Sort.by("name"));
+        Pageable page = PageRequest.of(
+                Math.max(p, 0),
+                Math.min(Math.max(s, 1), 100),
+                Sort.by("name"));
         String rawQuery = q == null ? "" : q.trim();
 
         return foods
@@ -138,8 +141,8 @@ public class NutritionServiceImpl implements NutritionService {
         LocalDateTime end = (to == null ? LocalDate.now() : to).plusDays(1).atStartOfDay();
 
         Pageable pageable = PageRequest.of(
-                p,
-                Math.min(s, 100),
+                Math.max(p, 0),
+                Math.min(Math.max(s, 1), 100),
                 Sort.by(Sort.Direction.DESC, "consumedAt")
         );
 

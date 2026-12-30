@@ -33,13 +33,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final lastDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(days: 1));
+    var initial = _dateOfBirth ?? DateTime(now.year - 25, now.month, now.day);
+    if (initial.isAfter(lastDate)) initial = lastDate;
     final selected = await showDatePicker(
       context: context,
-      initialDate: _dateOfBirth ?? DateTime(now.year - 25, now.month, now.day),
+      initialDate: initial,
       firstDate: DateTime(1900),
-      lastDate: now,
+      lastDate: lastDate,
     );
-    if (selected != null) setState(() => _dateOfBirth = selected);
+    if (selected != null && mounted) setState(() => _dateOfBirth = selected);
   }
 
   String? _isoDate(DateTime? value) {

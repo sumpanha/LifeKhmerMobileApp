@@ -138,7 +138,8 @@ class FamilyMemberDetailScreen extends ConsumerWidget {
                       ),
                     ),
                     data: (items) {
-                      final latestByType = <MeasurementType, HealthMeasurement>{};
+                      final latestByType =
+                          <MeasurementType, HealthMeasurement>{};
                       for (final item in items) {
                         latestByType.putIfAbsent(item.type, () => item);
                       }
@@ -311,7 +312,10 @@ class _MemberHeader extends StatelessWidget {
                 icon: Icons.cake_outlined,
                 label: member.dateOfBirth == null
                     ? l10n.profileNotSet
-                    : formatDate(DateTime.tryParse(member.dateOfBirth!) ?? DateTime.now()),
+                    : formatDate(
+                        DateTime.tryParse(member.dateOfBirth!) ??
+                            DateTime.now(),
+                      ),
               ),
               if (member.gender != null && member.gender!.trim().isNotEmpty)
                 _InfoPill(icon: Icons.wc_outlined, label: member.gender!),
@@ -326,9 +330,8 @@ class _MemberHeader extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: () => context.push(
-                '/family/${member.id}/measurements/add',
-              ),
+              onPressed: () =>
+                  context.push('/family/${member.id}/measurements/add'),
               icon: const Icon(Icons.add_rounded),
               label: Text(l10n.familyAddMeasurement),
             ),

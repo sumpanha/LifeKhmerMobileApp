@@ -505,7 +505,8 @@ void main() {
               {'name': 'Iron', 'amount': '2', 'unit': 'mg'},
             ],
             'recommendation': 'LIMIT',
-            'recommendationReason': 'High in sugar and should be eaten less often.',
+            'recommendationReason':
+                'High in sugar and should be eaten less often.',
             'isEstimate': true,
             'disclaimer': 'Estimated values',
             'createdAt': '2026-12-18T12:00:00',
@@ -608,10 +609,14 @@ void main() {
             'dailySugarLimitG': 20,
           });
         }
-        if (path.endsWith('/family-members/fm2') && options.method == 'DELETE') {
+        if (path.endsWith('/family-members/fm2') &&
+            options.method == 'DELETE') {
           return noContent();
         }
-        return apiError('unexpected ${options.method} ${options.uri}', status: 404);
+        return apiError(
+          'unexpected ${options.method} ${options.uri}',
+          status: 404,
+        );
       });
       final repo = FamilyRepository(env.client);
 

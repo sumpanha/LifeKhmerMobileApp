@@ -74,25 +74,24 @@ final familyRepositoryProvider = Provider<FamilyRepository>((ref) {
   return FamilyRepository(ref.watch(apiClientProvider));
 });
 
-final familyMembersProvider =
-    FutureProvider.autoDispose<List<FamilyMember>>((ref) async {
-      final auth = ref.watch(authControllerProvider);
-      if (!auth.isAuthenticated) {
-        throw StateError('Family members require an authenticated user');
-      }
-      return ref.watch(familyRepositoryProvider).list();
-    });
-
-final familyMemberProvider = FutureProvider.autoDispose.family<FamilyMember, String>((
+final familyMembersProvider = FutureProvider.autoDispose<List<FamilyMember>>((
   ref,
-  id,
 ) async {
   final auth = ref.watch(authControllerProvider);
   if (!auth.isAuthenticated) {
-    throw StateError('Family member requires an authenticated user');
+    throw StateError('Family members require an authenticated user');
   }
-  return ref.watch(familyRepositoryProvider).get(id);
+  return ref.watch(familyRepositoryProvider).list();
 });
+
+final familyMemberProvider = FutureProvider.autoDispose
+    .family<FamilyMember, String>((ref, id) async {
+      final auth = ref.watch(authControllerProvider);
+      if (!auth.isAuthenticated) {
+        throw StateError('Family member requires an authenticated user');
+      }
+      return ref.watch(familyRepositoryProvider).get(id);
+    });
 
 String? familyDateApiValue(DateTime? value) =>
     value == null ? null : formatApiDate(value);

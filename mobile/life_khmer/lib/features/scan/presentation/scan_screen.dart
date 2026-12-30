@@ -278,7 +278,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     ),
                     const SizedBox(height: 10),
                     TextButton.icon(
-                      onPressed: busy ? null : () => context.push('/nutrition/add'),
+                      onPressed: busy
+                          ? null
+                          : () => context.push('/nutrition/add'),
                       icon: const Icon(Icons.edit_outlined),
                       label: Text(l10n.scanAddManually),
                     ),
@@ -388,7 +390,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      '${(result.confidence * 100).clamp(0, 100).toStringAsFixed(0)}%',
+                                      '${result.confidencePercent.toStringAsFixed(0)}%',
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(
                                             color: scheme.primary,
@@ -410,7 +412,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${l10n.scanConfidence}: ${(result.confidence * 100).clamp(0, 100).toStringAsFixed(0)}%',
+                            '${l10n.scanConfidence}: ${result.confidencePercent.toStringAsFixed(0)}%',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -523,7 +525,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                               spacing: 8,
                               runSpacing: 8,
                               children: result.vitamins
-                                  .map((vitamin) => _VitaminChip(vitamin: vitamin))
+                                  .map(
+                                    (vitamin) => _VitaminChip(vitamin: vitamin),
+                                  )
                                   .toList(),
                             ),
                           const SizedBox(height: 16),
@@ -711,7 +715,6 @@ class _NutrientTile extends StatelessWidget {
     );
   }
 }
-
 
 class _VitaminChip extends StatelessWidget {
   const _VitaminChip({required this.vitamin});

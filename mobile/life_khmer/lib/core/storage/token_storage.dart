@@ -20,10 +20,22 @@ class SecureTokenStorage implements TokenStorage {
   final FlutterSecureStorage _storage;
 
   @override
-  Future<String?> readAccessToken() => _storage.read(key: _accessKey);
+  Future<String?> readAccessToken() async {
+    try {
+      return await _storage.read(key: _accessKey);
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
-  Future<String?> readRefreshToken() => _storage.read(key: _refreshKey);
+  Future<String?> readRefreshToken() async {
+    try {
+      return await _storage.read(key: _refreshKey);
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Future<void> saveTokens({
@@ -36,8 +48,12 @@ class SecureTokenStorage implements TokenStorage {
 
   @override
   Future<void> clear() async {
-    await _storage.delete(key: _accessKey);
-    await _storage.delete(key: _refreshKey);
+    try {
+      await _storage.delete(key: _accessKey);
+      await _storage.delete(key: _refreshKey);
+    } catch (_) {
+      // Clearing credentials must not block sign-out on storage errors.
+    }
   }
 }
 

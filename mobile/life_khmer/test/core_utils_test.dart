@@ -351,6 +351,11 @@ void main() {
       expect(analysis.isEstimate, isTrue);
       expect(analysis.estimatedSugar, 8);
       expect(analysis.suggestedPortionGrams, 300);
+      expect(analysis.confidencePercent, 91);
+      expect(
+        FoodAnalysis.fromJson({'id': 'a2', 'confidence': 93}).confidencePercent,
+        93,
+      );
 
       final guestInfo = GuestDashboardInfo.fromJson({
         'appName': 'LifeKhmer',

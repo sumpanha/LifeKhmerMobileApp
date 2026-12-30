@@ -75,12 +75,18 @@ class _FamilyMemberFormScreenState
 
   Future<void> _pickDateOfBirth() async {
     final now = DateTime.now();
-    final initial = _dateOfBirth ?? DateTime(now.year - 10, now.month, now.day);
+    final lastDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(days: 1));
+    var initial = _dateOfBirth ?? DateTime(now.year - 10, now.month, now.day);
+    if (initial.isAfter(lastDate)) initial = lastDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial.isAfter(now) ? now : initial,
+      initialDate: initial,
       firstDate: DateTime(1900),
-      lastDate: now,
+      lastDate: lastDate,
     );
     if (picked != null && mounted) {
       setState(() => _dateOfBirth = picked);
@@ -223,9 +229,8 @@ class _FamilyMemberFormScreenState
                               : IconButton(
                                   onPressed: _saving
                                       ? null
-                                      : () => setState(
-                                          () => _dateOfBirth = null,
-                                        ),
+                                      : () =>
+                                            setState(() => _dateOfBirth = null),
                                   icon: const Icon(Icons.close_rounded),
                                 ),
                         ),
@@ -276,7 +281,9 @@ class _FamilyMemberFormScreenState
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                ),
                               )
                             : Text(l10n.commonSave),
                       ),

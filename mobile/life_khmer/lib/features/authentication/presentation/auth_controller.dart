@@ -24,7 +24,15 @@ class AuthController extends Notifier<AuthState> {
     final seen = repository.seenOnboarding;
     final persistedGuest = repository.persistedGuest;
 
-    if (!await repository.hasStoredTokens()) {
+    var hasTokens = false;
+    try {
+      hasTokens = await repository.hasStoredTokens();
+    } catch (_) {
+      try {
+        await repository.clearLocalSession();
+      } catch (_) {}
+    }
+    if (!hasTokens) {
       if (!ref.mounted) return;
       state = AuthState(
         status: persistedGuest ? AuthStatus.guest : AuthStatus.unauthenticated,

@@ -90,7 +90,9 @@ final familyMemberMeasurementsProvider = FutureProvider.autoDispose
     .family<List<HealthMeasurement>, String>((ref, familyMemberId) async {
       final auth = ref.watch(authControllerProvider);
       if (!auth.isAuthenticated) {
-        throw StateError('Family health measurements require an authenticated user');
+        throw StateError(
+          'Family health measurements require an authenticated user',
+        );
       }
       return ref
           .watch(healthRepositoryProvider)

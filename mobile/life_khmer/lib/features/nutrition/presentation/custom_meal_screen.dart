@@ -74,11 +74,15 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
     return double.tryParse(raw.replaceAll(',', '.'));
   }
 
-  String? _validateNonNegative(String? value, String message) {
+  String? _validateNonNegative(
+    String? value,
+    String message, {
+    double max = 10000,
+  }) {
     final raw = (value ?? '').trim();
     if (raw.isEmpty) return null;
     final number = double.tryParse(raw.replaceAll(',', '.'));
-    if (number == null || number < 0 || number > 100000) return message;
+    if (number == null || number < 0 || number > max) return message;
     return null;
   }
 
@@ -187,8 +191,7 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
                     labelText: l10n.nutritionFoodName,
                     prefixIcon: const Icon(Icons.restaurant_rounded),
                   ),
-                  validator: (value) =>
-                      (value == null || value.trim().isEmpty)
+                  validator: (value) => (value == null || value.trim().isEmpty)
                       ? l10n.nutritionFoodNameRequired
                       : null,
                 ),
@@ -349,6 +352,7 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
                                           _validateNonNegative(
                                             value,
                                             l10n.errorValidation,
+                                            max: 100000,
                                           ),
                                     ),
                                   ),
@@ -387,8 +391,7 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
                                             decimal: true,
                                           ),
                                       decoration: InputDecoration(
-                                        labelText:
-                                            l10n.nutritionCarbsOptional,
+                                        labelText: l10n.nutritionCarbsOptional,
                                       ),
                                       validator: (value) =>
                                           _validateNonNegative(

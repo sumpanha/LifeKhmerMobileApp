@@ -8,21 +8,18 @@ import '../storage/token_storage.dart';
 import 'api_failure.dart';
 
 class ApiClient {
-  ApiClient(
-    this._tokenStorage, {
-    String? baseUrl,
-    Dio? client,
-  }) : dio =
-           client ??
-           Dio(
-             BaseOptions(
-               baseUrl: baseUrl ?? AppConfig.defaultApiBaseUrl,
-               connectTimeout: const Duration(seconds: 12),
-               sendTimeout: const Duration(seconds: 20),
-               receiveTimeout: const Duration(seconds: 45),
-               headers: const {'Accept': 'application/json'},
-             ),
-           ) {
+  ApiClient(this._tokenStorage, {String? baseUrl, Dio? client})
+    : dio =
+          client ??
+          Dio(
+            BaseOptions(
+              baseUrl: baseUrl ?? AppConfig.defaultApiBaseUrl,
+              connectTimeout: const Duration(seconds: 12),
+              sendTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(seconds: 45),
+              headers: const {'Accept': 'application/json'},
+            ),
+          ) {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {

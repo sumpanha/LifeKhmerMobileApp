@@ -26,6 +26,17 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>LifeKhmer uses the camera to photograph food for nutrition analysis.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>LifeKhmer connects to a local development server to sync your health data.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>LifeKhmer uses your photo library to select food photos for nutrition analysis.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

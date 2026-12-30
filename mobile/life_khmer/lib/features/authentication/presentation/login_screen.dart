@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/navigation/auth_gate_service.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/network/api_failure.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/server_url_dialog.dart';
 import '../presentation/auth_controller.dart';
@@ -21,6 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _submitting = false;
+  bool _showServerHint = false;
   String? _error;
 
   @override
@@ -35,6 +37,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _submitting = true;
       _error = null;
+      _showServerHint = false;
     });
     try {
       await ref
@@ -42,7 +45,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .login(_emailController.text, _passwordController.text);
     } catch (error) {
       if (mounted) {
-        setState(() => _error = context.l10n.messageFor(error));
+        final failure = ApiFailure.from(error);
+        setState(() {
+          _error = context.l10n.messageFor(error);
+          _showServerHint =
+              failure.kind == ApiFailureKind.network ||
+              failure.kind == ApiFailureKind.timeout;
+        });
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -191,6 +200,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             icon: Icons.error_outline_rounded,
                             message: _error!,
                             color: scheme.error,
+                            actionLabel: _showServerHint
+                                ? l10n.settingsServerUrl
+                                : null,
+                            onAction: _showServerHint
+                                ? () => showServerUrlDialog(context, ref)
+                                : null,
                           ),
                           const SizedBox(height: 14),
                         ],
