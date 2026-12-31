@@ -2,6 +2,7 @@ package com.lifekhmer.authentication.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ public record RegisterRequest(
         @Size(min = 8, max = 72)
         String password,
 
+        @Past(message = "Date of birth must be in the past")
         LocalDate dateOfBirth
 
 ) {

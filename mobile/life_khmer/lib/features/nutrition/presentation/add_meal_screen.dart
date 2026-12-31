@@ -14,9 +14,10 @@ import '../data/nutrition_repository.dart';
 import '../domain/nutrition_models.dart';
 
 class AddMealScreen extends ConsumerStatefulWidget {
-  const AddMealScreen({super.key, required this.foodId});
+  const AddMealScreen({super.key, required this.foodId, this.initialDate});
 
   final String foodId;
+  final DateTime? initialDate;
 
   @override
   ConsumerState<AddMealScreen> createState() => _AddMealScreenState();
@@ -27,14 +28,15 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
   final _portionController = TextEditingController(text: '100');
   final _notesController = TextEditingController();
   late MealType _mealType;
-  DateTime _consumedAt = DateTime.now();
+  late DateTime _consumedAt;
   bool _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _mealType = _defaultMealType(DateTime.now());
+    _consumedAt = consumedAtForDate(widget.initialDate);
+    _mealType = _defaultMealType(_consumedAt);
   }
 
   @override

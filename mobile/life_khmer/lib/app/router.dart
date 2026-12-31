@@ -28,6 +28,7 @@ import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/scan/presentation/scan_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/symptoms/presentation/symptom_screen.dart';
+import '../core/utils/formatters.dart';
 import 'navigation/app_shell.dart';
 import 'navigation/auth_gate_service.dart';
 
@@ -225,7 +226,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'catalog',
-                    builder: (context, state) => const FoodCatalogScreen(),
+                    builder: (context, state) => FoodCatalogScreen(
+                      selectedDate: parseApiDate(
+                        state.uri.queryParameters['date'],
+                      ),
+                    ),
                   ),
                   GoRoute(
                     path: 'diary',
@@ -233,17 +238,29 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'add',
-                    builder: (context, state) => const CustomMealScreen(),
+                    builder: (context, state) => CustomMealScreen(
+                      initialDate: parseApiDate(
+                        state.uri.queryParameters['date'],
+                      ),
+                    ),
                   ),
                   GoRoute(
                     path: 'foods/:id',
-                    builder: (context, state) =>
-                        FoodDetailScreen(foodId: state.pathParameters['id']!),
+                    builder: (context, state) => FoodDetailScreen(
+                      foodId: state.pathParameters['id']!,
+                      selectedDate: parseApiDate(
+                        state.uri.queryParameters['date'],
+                      ),
+                    ),
                     routes: [
                       GoRoute(
                         path: 'add',
-                        builder: (context, state) =>
-                            AddMealScreen(foodId: state.pathParameters['id']!),
+                        builder: (context, state) => AddMealScreen(
+                          foodId: state.pathParameters['id']!,
+                          initialDate: parseApiDate(
+                            state.uri.queryParameters['date'],
+                          ),
+                        ),
                       ),
                     ],
                   ),

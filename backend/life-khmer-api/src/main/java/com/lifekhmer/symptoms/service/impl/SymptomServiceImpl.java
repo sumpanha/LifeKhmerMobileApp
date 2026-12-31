@@ -45,7 +45,11 @@ public class SymptomServiceImpl implements SymptomService {
     @Override
     @Transactional(readOnly = true)
     public Page<SymptomRecordResponse> listRecords(int page, int size) {
-        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "recordedAt"));
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), 100),
+                Sort.by(Sort.Direction.DESC, "recordedAt")
+        );
         return symptomRecordRepository.findByUserId(currentUserService.getCurrentUserId(), pageable)
                 .map(this::mapRecord);
     }

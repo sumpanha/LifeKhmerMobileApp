@@ -4,6 +4,7 @@ import com.lifekhmer.accounts.entity.User;
 import com.lifekhmer.accounts.repository.UserRepository;
 import com.lifekhmer.authentication.dto.request.ForgotPasswordRequest;
 import com.lifekhmer.authentication.dto.request.LoginRequest;
+import com.lifekhmer.authentication.dto.request.RefreshTokenRequest;
 import com.lifekhmer.authentication.dto.request.ResetPasswordRequest;
 import com.lifekhmer.authentication.dto.response.AuthMeResponse;
 import com.lifekhmer.authentication.dto.response.LoginResponse;
@@ -18,6 +19,7 @@ import com.lifekhmer.authentication.repository.RefreshTokenRepository;
 import com.lifekhmer.authentication.security.JwtService;
 import com.lifekhmer.authentication.service.impl.AuthServiceImpl;
 import com.lifekhmer.common.exception.BadRequestException;
+import com.lifekhmer.common.exception.UnauthorizedException;
 import com.lifekhmer.common.security.TokenHasher;
 import com.lifekhmer.security.CurrentUserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -122,6 +124,64 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("chann@example.com", "wrong-password")))
                 .isInstanceOf(com.lifekhmer.common.exception.UnauthorizedException.class);
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void refreshUsesLockedTokenLookupAndRotatesToken() {
+        String rawToken = "old-refresh-token";
+        UUID replacementId = UUID.randomUUID();
+        RefreshToken existing = new RefreshToken();
+        existing.setId(UUID.randomUUID());
+        existing.setUser(user);
+        existing.setTokenHash(TokenHasher.sha256Hex(rawToken));
+        existing.setExpiresAt(LocalDateTime.now().plusDays(1));
+
+        RefreshToken replacement = new RefreshToken();
+        replacement.setId(replacementId);
+        replacement.setUser(user);
+        replacement.setTokenHash(TokenHasher.sha256Hex("new-refresh-token"));
+        replacement.setExpiresAt(LocalDateTime.now().plusDays(1));
+
+        when(jwtService.isTokenValid(rawToken, "refresh")).thenReturn(true);
+        when(refreshTokenRepository.findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken)))
+                .thenReturn(Optional.of(existing));
+        when(jwtService.generateRefreshToken(user)).thenReturn("new-refresh-token");
+        when(jwtService.getRefreshTokenExpiration()).thenReturn(2_592_000_000L);
+        when(refreshTokenRepository.findByTokenHash(TokenHasher.sha256Hex("new-refresh-token")))
+                .thenReturn(Optional.of(replacement));
+        when(accountRepository.findByUserIdAndProvider(user.getId(), AuthProvider.LOCAL))
+                .thenReturn(Optional.of(account));
+        when(jwtService.generateAccessToken(user)).thenReturn("new-access-token");
+        when(jwtService.getAccessTokenExpiration()).thenReturn(900_000L);
+
+        LoginResponse response = authService.refresh(new RefreshTokenRequest(rawToken));
+
+        assertThat(response.accessToken()).isEqualTo("new-access-token");
+        assertThat(response.refreshToken()).isEqualTo("new-refresh-token");
+        assertThat(existing.getRevokedAt()).isNotNull();
+        assertThat(existing.getReplacedByTokenId()).isEqualTo(replacementId);
+        verify(refreshTokenRepository).findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken));
+        verify(refreshTokenRepository).save(existing);
+    }
+
+    @Test
+    void refreshRejectsRevokedTokenWithoutIssuingReplacement() {
+        String rawToken = "revoked-refresh-token";
+        RefreshToken existing = new RefreshToken();
+        existing.setId(UUID.randomUUID());
+        existing.setUser(user);
+        existing.setTokenHash(TokenHasher.sha256Hex(rawToken));
+        existing.setExpiresAt(LocalDateTime.now().plusDays(1));
+        existing.setRevokedAt(LocalDateTime.now().minusMinutes(1));
+
+        when(jwtService.isTokenValid(rawToken, "refresh")).thenReturn(true);
+        when(refreshTokenRepository.findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken)))
+                .thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(rawToken)))
+                .isInstanceOf(UnauthorizedException.class);
+        verify(jwtService, never()).generateRefreshToken(any());
         verify(refreshTokenRepository, never()).save(any());
     }
 

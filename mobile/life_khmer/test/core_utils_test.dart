@@ -15,6 +15,7 @@ import 'package:life_khmer/features/authentication/domain/app_user.dart';
 import 'package:life_khmer/features/dashboard/domain/dashboard_models.dart';
 import 'package:life_khmer/features/health/domain/health_measurement.dart';
 import 'package:life_khmer/features/medication/domain/medication_models.dart';
+import 'package:life_khmer/features/nutrition/presentation/custom_meal_screen.dart';
 import 'package:life_khmer/features/nutrition/domain/nutrition_models.dart';
 import 'package:life_khmer/features/scan/domain/food_analysis.dart';
 import 'package:life_khmer/features/symptoms/domain/symptom_record.dart';
@@ -200,6 +201,34 @@ void main() {
       expect(isSameDay(date, DateTime(2026, 3, 6)), isFalse);
       expect(formatDate(date), contains('2026'));
       expect(formatTime(date), isNotEmpty);
+      expect(parseApiDate('2026-03-05'), DateTime(2026, 3, 5));
+      expect(parseApiDate('not-a-date'), isNull);
+      expect(parseApiDate(''), isNull);
+    });
+
+    test('chooses a non-future consumed time for a selected day', () {
+      final before = DateTime.now();
+      final actualNow = consumedAtForDate(null);
+      final after = DateTime.now();
+      expect(actualNow.isBefore(before), isFalse);
+      expect(actualNow.isAfter(after), isFalse);
+      final now = DateTime.now();
+      final today = consumedAtForDate(dateOnly(now));
+      expect(today.isAfter(DateTime.now()), isFalse);
+      final past = consumedAtForDate(DateTime(2020, 5, 4));
+      expect(past.year, 2020);
+      expect(past.month, 5);
+      expect(past.day, 4);
+      expect(past.isAfter(DateTime.now()), isFalse);
+    });
+
+    test('validates custom meal portion grams', () {
+      expect(parsePortionGrams(''), 100);
+      expect(parsePortionGrams('250'), 250);
+      expect(parsePortionGrams('12,5'), 12.5);
+      expect(parsePortionGrams('0'), isNull);
+      expect(parsePortionGrams('5001'), isNull);
+      expect(parsePortionGrams('abc'), isNull);
     });
   });
 
@@ -220,6 +249,7 @@ void main() {
       expect(measurement.value, 120);
       expect(measurement.secondaryValue, 80);
       expect(measurement.recordedAt, DateTime(2026, 12, 18, 8, 30));
+      expect(MeasurementType.other.defaultUnit, isEmpty);
 
       final food = Food.fromJson({
         'id': 'f1',

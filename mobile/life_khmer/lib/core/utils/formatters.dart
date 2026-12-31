@@ -19,3 +19,17 @@ bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
 DateTime dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
+
+DateTime? parseApiDate(String? value) {
+  if (value == null || value.trim().isEmpty) return null;
+  final parsed = DateTime.tryParse(value.trim());
+  return parsed == null ? null : dateOnly(parsed);
+}
+
+DateTime consumedAtForDate(DateTime? selectedDate) {
+  final now = DateTime.now();
+  if (selectedDate == null) return now;
+  final day = dateOnly(selectedDate);
+  if (!day.isBefore(dateOnly(now))) return now;
+  return DateTime(day.year, day.month, day.day, now.hour, now.minute);
+}

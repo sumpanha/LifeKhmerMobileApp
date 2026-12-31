@@ -136,7 +136,8 @@ class _NutritionDiaryScreenState extends ConsumerState<NutritionDiaryScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/nutrition/add'),
+        onPressed: () =>
+            context.push('/nutrition/add?date=${formatApiDate(_selectedDay)}'),
         icon: const Icon(Icons.add_rounded),
         label: Text(l10n.nutritionAddFood),
       ),
@@ -159,7 +160,9 @@ class _NutritionDiaryScreenState extends ConsumerState<NutritionDiaryScreen> {
                 subtitle: l10n.nutritionDiarySubtitle,
                 trailing: IconButton.filledTonal(
                   tooltip: l10n.nutritionCatalog,
-                  onPressed: () => context.go('/nutrition/catalog'),
+                  onPressed: () => context.go(
+                    '/nutrition/catalog?date=${formatApiDate(_selectedDay)}',
+                  ),
                   style: IconButton.styleFrom(
                     backgroundColor: scheme.primaryContainer,
                     foregroundColor: scheme.onPrimaryContainer,
@@ -245,7 +248,9 @@ class _NutritionDiaryScreenState extends ConsumerState<NutritionDiaryScreen> {
                     SectionHeader(
                       title: l10n.nutritionMeals,
                       actionLabel: l10n.nutritionCatalog,
-                      onAction: () => context.go('/nutrition/catalog'),
+                      onAction: () => context.go(
+                        '/nutrition/catalog?date=${formatApiDate(_selectedDay)}',
+                      ),
                     ),
                     const SizedBox(height: 10),
                     meals.when(

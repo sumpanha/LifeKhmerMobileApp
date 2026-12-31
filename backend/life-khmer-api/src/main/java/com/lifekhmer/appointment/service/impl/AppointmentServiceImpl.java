@@ -7,6 +7,7 @@ import com.lifekhmer.appointment.dto.response.AppointmentResponse;
 import com.lifekhmer.appointment.entity.Appointment;
 import com.lifekhmer.appointment.repository.AppointmentRepository;
 import com.lifekhmer.appointment.service.AppointmentService;
+import com.lifekhmer.common.exception.BadRequestException;
 import com.lifekhmer.common.exception.ResourceNotFoundException;
 import com.lifekhmer.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,9 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional
     public AppointmentResponse createAppointment(AppointmentRequest request) {
+        if (!request.appointmentTime().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Appointment time must be in the future");
+        }
         User user = getCurrentUser();
 
         Appointment appointment = new Appointment();
@@ -52,7 +56,11 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional(readOnly = true)
     public Page<AppointmentResponse> listAppointments(int page, int size) {
-        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "appointmentTime"));
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), 100),
+                Sort.by(Sort.Direction.DESC, "appointmentTime")
+        );
         return appointmentRepository.findByUserId(currentUserService.getCurrentUserId(), pageable)
                 .map(this::mapAppointment);
     }
@@ -77,6 +85,13 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional
     public AppointmentResponse updateAppointment(UUID id, AppointmentRequest request) {
         Appointment appointment = getOwnedAppointment(id);
+        String requestedStatus = request.status() != null && !request.status().isBlank()
+                ? request.status()
+                : appointment.getStatus();
+        if ("SCHEDULED".equals(requestedStatus)
+                && !request.appointmentTime().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Scheduled appointments must be in the future");
+        }
         appointment.setDoctorName(request.doctorName().trim());
         appointment.setHealthcareFacility(request.healthcareFacility().trim());
         appointment.setAppointmentTime(request.appointmentTime());

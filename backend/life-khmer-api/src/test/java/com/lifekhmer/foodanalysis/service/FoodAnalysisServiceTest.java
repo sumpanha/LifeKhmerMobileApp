@@ -3,6 +3,7 @@ package com.lifekhmer.foodanalysis.service;
 import com.lifekhmer.accounts.entity.User;
 import com.lifekhmer.accounts.repository.UserRepository;
 import com.lifekhmer.common.exception.BadRequestException;
+import com.lifekhmer.common.exception.ConflictException;
 import com.lifekhmer.common.exception.PayloadTooLargeException;
 import com.lifekhmer.common.exception.ServiceUnavailableException;
 import com.lifekhmer.foodanalysis.dto.request.ConfirmFoodAnalysisRequest;
@@ -14,6 +15,7 @@ import com.lifekhmer.foodanalysis.service.FoodVisionClient.VitaminEstimate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lifekhmer.foodanalysis.service.impl.FoodAnalysisServiceImpl;
 import com.lifekhmer.nutrition.dto.response.MealResponse;
+import com.lifekhmer.nutrition.entity.Food;
 import com.lifekhmer.nutrition.entity.Meal;
 import com.lifekhmer.nutrition.entity.MealType;
 import com.lifekhmer.nutrition.repository.FoodRepository;
@@ -215,11 +217,11 @@ class FoodAnalysisServiceTest {
         analysis.setEstimatedSugar(BigDecimal.valueOf(8));
         analysis.setEstimatedFat(BigDecimal.valueOf(20));
 
-        when(foodAnalysisRepository.findByIdAndUserId(analysisId, userId))
+        when(foodAnalysisRepository.findByIdAndUserIdForUpdate(analysisId, userId))
                 .thenReturn(Optional.of(analysis));
         when(currentUserService.getCurrentUserId()).thenReturn(userId);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(foodRepository.findAll()).thenReturn(List.of());
+        when(foodRepository.findByNormalizedName("fish amok")).thenReturn(Optional.empty());
         when(mealRepository.save(any(Meal.class))).thenAnswer(invocation -> {
             Meal meal = invocation.getArgument(0);
             meal.setId(UUID.randomUUID());
@@ -242,6 +244,138 @@ class FoodAnalysisServiceTest {
         assertThat(response.protein()).isEqualByComparingTo("60");
         assertThat(response.sugar()).isEqualByComparingTo("16");
         assertThat(analysis.getStatus()).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    void confirmAndSaveMealRejectsAlreadyConfirmedAnalysis() {
+        UUID analysisId = UUID.randomUUID();
+        FoodAnalysis analysis = new FoodAnalysis();
+        analysis.setId(analysisId);
+        analysis.setUser(user);
+        analysis.setDetectedFoodName("Fish Amok");
+        analysis.setStatus("CONFIRMED");
+
+        when(foodAnalysisRepository.findByIdAndUserIdForUpdate(analysisId, userId))
+                .thenReturn(Optional.of(analysis));
+        when(currentUserService.getCurrentUserId()).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        ConfirmFoodAnalysisRequest request = new ConfirmFoodAnalysisRequest(
+                MealType.LUNCH,
+                "Fish Amok",
+                BigDecimal.valueOf(250),
+                LocalDateTime.now().minusMinutes(1),
+                null
+        );
+
+        assertThatThrownBy(() -> foodAnalysisService.confirmAndSaveMeal(analysisId, request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already been confirmed");
+        verify(mealRepository, never()).save(any());
+    }
+
+    @Test
+    void confirmAndSaveMealRejectsPortionAboveMaximum() {
+        UUID analysisId = UUID.randomUUID();
+        FoodAnalysis analysis = new FoodAnalysis();
+        analysis.setId(analysisId);
+        analysis.setUser(user);
+        analysis.setDetectedFoodName("Fish Amok");
+        analysis.setStatus("COMPLETED");
+
+        when(foodAnalysisRepository.findByIdAndUserIdForUpdate(analysisId, userId))
+                .thenReturn(Optional.of(analysis));
+        when(currentUserService.getCurrentUserId()).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        ConfirmFoodAnalysisRequest request = new ConfirmFoodAnalysisRequest(
+                MealType.LUNCH,
+                null,
+                BigDecimal.valueOf(5001),
+                LocalDateTime.now().minusMinutes(1),
+                null
+        );
+
+        assertThatThrownBy(() -> foodAnalysisService.confirmAndSaveMeal(analysisId, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("5000");
+        verify(mealRepository, never()).save(any());
+    }
+
+    @Test
+    void confirmAndSaveMealRejectsFutureConsumedTime() {
+        UUID analysisId = UUID.randomUUID();
+        FoodAnalysis analysis = new FoodAnalysis();
+        analysis.setId(analysisId);
+        analysis.setUser(user);
+        analysis.setDetectedFoodName("Fish Amok");
+        analysis.setStatus("COMPLETED");
+
+        when(foodAnalysisRepository.findByIdAndUserIdForUpdate(analysisId, userId))
+                .thenReturn(Optional.of(analysis));
+        when(currentUserService.getCurrentUserId()).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        ConfirmFoodAnalysisRequest request = new ConfirmFoodAnalysisRequest(
+                MealType.LUNCH,
+                null,
+                BigDecimal.valueOf(250),
+                LocalDateTime.now().plusMinutes(5),
+                null
+        );
+
+        assertThatThrownBy(() -> foodAnalysisService.confirmAndSaveMeal(analysisId, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("future");
+        verify(mealRepository, never()).save(any());
+    }
+
+    @Test
+    void confirmAndSaveMealUsesExactCatalogMatch() {
+        UUID analysisId = UUID.randomUUID();
+        FoodAnalysis analysis = new FoodAnalysis();
+        analysis.setId(analysisId);
+        analysis.setUser(user);
+        analysis.setDetectedFoodName("Fish Amok");
+        analysis.setStatus("COMPLETED");
+        analysis.setSuggestedPortionGrams(BigDecimal.valueOf(250));
+
+        Food food = new Food();
+        food.setId(UUID.randomUUID());
+        food.setName("Fish Amok");
+        food.setNormalizedName("fish amok");
+        food.setCaloriesPer100g(BigDecimal.valueOf(100));
+        food.setProteinPer100g(BigDecimal.valueOf(10));
+        food.setCarbohydratesPer100g(BigDecimal.valueOf(5));
+        food.setFatPer100g(BigDecimal.valueOf(4));
+        food.setSugarPer100g(BigDecimal.valueOf(2));
+        food.setFiberPer100g(BigDecimal.valueOf(1));
+
+        when(foodAnalysisRepository.findByIdAndUserIdForUpdate(analysisId, userId))
+                .thenReturn(Optional.of(analysis));
+        when(currentUserService.getCurrentUserId()).thenReturn(userId);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(foodRepository.findByNormalizedName("fish amok")).thenReturn(Optional.of(food));
+        when(mealRepository.save(any(Meal.class))).thenAnswer(invocation -> {
+            Meal meal = invocation.getArgument(0);
+            meal.setId(UUID.randomUUID());
+            return meal;
+        });
+
+        ConfirmFoodAnalysisRequest request = new ConfirmFoodAnalysisRequest(
+                MealType.DINNER,
+                "  Fish   AMOK ",
+                BigDecimal.valueOf(200),
+                LocalDateTime.now().minusMinutes(1),
+                null
+        );
+
+        MealResponse response = foodAnalysisService.confirmAndSaveMeal(analysisId, request);
+
+        assertThat(response.foodName()).isEqualTo("Fish   AMOK");
+        assertThat(response.calories()).isEqualByComparingTo("200");
+        assertThat(response.protein()).isEqualByComparingTo("20");
+        assertThat(response.fat()).isEqualByComparingTo("8");
     }
 
     private FoodVisionResult visionResult(String name) {

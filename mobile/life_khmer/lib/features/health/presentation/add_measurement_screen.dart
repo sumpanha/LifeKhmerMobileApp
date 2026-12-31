@@ -25,6 +25,9 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
   final _formKey = GlobalKey<FormState>();
   final _valueController = TextEditingController();
   final _secondaryController = TextEditingController();
+  final _unitController = TextEditingController(
+    text: MeasurementType.weight.defaultUnit,
+  );
   final _notesController = TextEditingController();
   MeasurementType _type = MeasurementType.weight;
   DateTime _recordedAt = DateTime.now();
@@ -35,6 +38,7 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
   void dispose() {
     _valueController.dispose();
     _secondaryController.dispose();
+    _unitController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -82,6 +86,7 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
           .create(
             type: _type,
             value: value,
+            unit: _unitController.text.trim(),
             secondaryValue: secondary,
             recordedAt: _recordedAt,
             notes: _notesController.text,
@@ -164,6 +169,7 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
                       _type = value;
                       _valueController.clear();
                       _secondaryController.clear();
+                      _unitController.text = value.defaultUnit;
                     });
                   },
                 ),
@@ -178,7 +184,9 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
                         ? l10n.healthSystolic
                         : l10n.healthValue,
                     prefixIcon: const Icon(Icons.straighten_rounded),
-                    suffixText: _type.defaultUnit,
+                    suffixText: _unitController.text.trim().isEmpty
+                        ? null
+                        : _unitController.text.trim(),
                   ),
                   validator: (value) {
                     final number = double.tryParse(
@@ -200,7 +208,9 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.healthDiastolic,
                       prefixIcon: const Icon(Icons.favorite_border_rounded),
-                      suffixText: _type.defaultUnit,
+                      suffixText: _unitController.text.trim().isEmpty
+                          ? null
+                          : _unitController.text.trim(),
                     ),
                     validator: (value) {
                       final number = double.tryParse(
@@ -215,13 +225,20 @@ class _AddMeasurementScreenState extends ConsumerState<AddMeasurementScreen> {
                 ],
                 const SizedBox(height: 16),
                 TextFormField(
-                  key: ValueKey(_type),
-                  initialValue: _type.defaultUnit,
-                  enabled: false,
+                  controller: _unitController,
+                  enabled: !_saving,
+                  maxLength: 20,
+                  onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: l10n.healthUnit,
                     prefixIcon: const Icon(Icons.info_outline_rounded),
                   ),
+                  validator: (value) {
+                    if ((value ?? '').trim().isEmpty) {
+                      return l10n.healthUnitRequired;
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
                 AppCard(

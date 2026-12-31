@@ -15,6 +15,7 @@ import 'package:life_khmer/features/authentication/presentation/login_screen.dar
 import 'package:life_khmer/features/authentication/presentation/onboarding_screen.dart';
 import 'package:life_khmer/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:life_khmer/features/medication/presentation/medication_screen.dart';
+import 'package:life_khmer/features/nutrition/presentation/custom_meal_screen.dart';
 import 'package:life_khmer/localization/generated/app_localizations.dart';
 import 'package:life_khmer/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,10 +90,17 @@ Future<Harness> pumpApp(
   WidgetTester tester,
   FakeHandler handler, {
   Map<String, Object> preferences = const {},
+  String? accessToken,
 }) async {
   SharedPreferences.setMockInitialValues(preferences);
   final prefs = await SharedPreferences.getInstance();
   final storage = MemoryTokenStorage();
+  if (accessToken != null) {
+    await storage.saveTokens(
+      accessToken: accessToken,
+      refreshToken: 'refresh-1',
+    );
+  }
   final adapter = FakeAdapter(handler);
 
   await tester.pumpWidget(
@@ -285,6 +293,82 @@ void main() {
       'http://192.168.1.50:8090/api/v1/',
     );
     expect(find.text(_km.settingsServerUrlSaved), findsOneWidget);
+  });
+
+  testWidgets('medication screen separates expired medications from today', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      (options) {
+        if (options.uri.path.endsWith('/medications') &&
+            options.method == 'GET') {
+          return apiOk({
+            'content': [
+              {
+                'id': 'med-active',
+                'name': 'Active med',
+                'dosage': '500mg',
+                'frequency': 'Once daily',
+                'active': true,
+                'startDate': '2026-12-01',
+                'endDate': null,
+              },
+              {
+                'id': 'med-expired',
+                'name': 'Expired med',
+                'dosage': '250mg',
+                'frequency': 'Once daily',
+                'active': false,
+                'startDate': '2026-11-01',
+                'endDate': '2026-11-30',
+              },
+            ],
+            'number': 0,
+            'size': 100,
+            'totalElements': 2,
+            'totalPages': 1,
+            'last': true,
+          });
+        }
+        return baseHandler(options);
+      },
+      preferences: const {'onboarding_seen': true},
+      accessToken: 'access-1',
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+
+    container.read(routerProvider).go('/medications');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MedicationScreen), findsOneWidget);
+    expect(find.text('Active med'), findsOneWidget);
+    expect(find.text(_km.medInactiveTitle), findsOneWidget);
+    expect(find.text('Expired med'), findsOneWidget);
+  });
+
+  testWidgets('nutrition add route honors the selected diary date', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      baseHandler,
+      preferences: const {'onboarding_seen': true},
+      accessToken: 'access-1',
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+
+    container.read(routerProvider).go('/nutrition/add?date=2026-01-02');
+    await tester.pumpAndSettle();
+
+    final screen = tester.widget<CustomMealScreen>(
+      find.byType(CustomMealScreen),
+    );
+    expect(screen.initialDate, DateTime(2026, 1, 2));
   });
 
   testWidgets('failed login stays on login and shows a safe error', (

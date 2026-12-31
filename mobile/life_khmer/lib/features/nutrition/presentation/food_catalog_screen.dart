@@ -6,13 +6,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/food_localization.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/food_image.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/nutrition_models.dart';
 
 class FoodCatalogScreen extends ConsumerStatefulWidget {
-  const FoodCatalogScreen({super.key});
+  const FoodCatalogScreen({super.key, this.selectedDate});
+
+  final DateTime? selectedDate;
 
   @override
   ConsumerState<FoodCatalogScreen> createState() => _FoodCatalogScreenState();
@@ -109,7 +112,10 @@ class _FoodCatalogScreenState extends ConsumerState<FoodCatalogScreen> {
                         ...foodsResult.foods.map(
                           (food) => Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: _FoodCard(food: food),
+                            child: _FoodCard(
+                              food: food,
+                              selectedDate: widget.selectedDate,
+                            ),
                           ),
                         ),
                       ],
@@ -126,9 +132,10 @@ class _FoodCatalogScreenState extends ConsumerState<FoodCatalogScreen> {
 }
 
 class _FoodCard extends StatelessWidget {
-  const _FoodCard({required this.food});
+  const _FoodCard({required this.food, this.selectedDate});
 
   final Food food;
+  final DateTime? selectedDate;
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +148,12 @@ class _FoodCard extends StatelessWidget {
       nameKm: food.nameKm,
     );
     return AppCard(
-      onTap: () => context.push('/nutrition/foods/${food.id}'),
+      onTap: () {
+        final query = selectedDate == null
+            ? ''
+            : '?date=${formatApiDate(selectedDate!)}';
+        context.push('/nutrition/foods/${food.id}$query');
+      },
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [

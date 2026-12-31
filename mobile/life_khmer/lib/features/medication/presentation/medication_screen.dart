@@ -120,34 +120,49 @@ class _MedicationScreenState extends ConsumerState<MedicationScreen> {
                   onRetry: () => ref.invalidate(medicationsProvider),
                 ),
                 data: (items) {
-                  if (items.isEmpty) {
-                    return AppCard(
-                      padding: EdgeInsets.zero,
-                      child: EmptyState(
-                        icon: Icons.medication_outlined,
-                        title: l10n.medNoActive,
-                        message: l10n.medAdd,
-                      ),
-                    );
-                  }
-                  final sorted = items.toList()
-                    ..sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
+                  final active = items.where((item) => item.active).toList();
+                  final inactive = items.where((item) => !item.active).toList();
                   return Column(
-                    children: sorted
-                        .map(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (active.isEmpty)
+                        AppCard(
+                          padding: EdgeInsets.zero,
+                          child: EmptyState(
+                            icon: Icons.medication_outlined,
+                            title: l10n.medNoActive,
+                            message: l10n.medAdd,
+                          ),
+                        )
+                      else
+                        ...active.map(
                           (medication) => Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: _MedicationCard(
                               medication: medication,
                               logging: _loggingId == medication.id,
-                              onTaken: medication.active
-                                  ? () => _markTaken(medication)
-                                  : null,
+                              onTaken: () => _markTaken(medication),
                               onDelete: () => _deleteMedication(medication),
                             ),
                           ),
-                        )
-                        .toList(),
+                        ),
+                      if (inactive.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        SectionHeader(title: l10n.medInactiveTitle),
+                        const SizedBox(height: 10),
+                        ...inactive.map(
+                          (medication) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _MedicationCard(
+                              medication: medication,
+                              logging: false,
+                              onTaken: null,
+                              onDelete: () => _deleteMedication(medication),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   );
                 },
               ),

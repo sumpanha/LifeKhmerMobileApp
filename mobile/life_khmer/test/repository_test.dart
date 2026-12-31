@@ -651,6 +651,7 @@ void main() {
         final path = options.uri.path;
         if (path.endsWith('/health/measurements') && options.method == 'POST') {
           expect(options.data['familyMemberId'], 'fm1');
+          expect(options.data['unit'], 'kg');
           return apiOk({
             'id': 'm1',
             'familyMemberId': 'fm1',
@@ -687,6 +688,7 @@ void main() {
       final created = await repo.create(
         type: MeasurementType.weight,
         value: 56.5,
+        unit: 'kg',
         recordedAt: DateTime(2026, 12, 18, 8),
         familyMemberId: 'fm1',
       );
@@ -694,6 +696,34 @@ void main() {
 
       final list = await repo.list(familyMemberId: 'fm1');
       expect(list, hasLength(1));
+    });
+
+    test('sends an explicit custom unit without altering its casing', () async {
+      final env = await createEnv((options) {
+        if (options.uri.path.endsWith('/health/measurements') &&
+            options.method == 'POST') {
+          expect(options.data['measurementType'], 'OTHER');
+          expect(options.data['unit'], 'mg/dL');
+          return apiOk({
+            'id': 'm2',
+            'measurementType': 'OTHER',
+            'value': 95,
+            'unit': 'mg/dL',
+            'recordedAt': '2026-12-18T08:00:00',
+          }, status: 201);
+        }
+        return apiError('unexpected', status: 404);
+      });
+      final repo = HealthRepository(env.client);
+
+      final created = await repo.create(
+        type: MeasurementType.other,
+        value: 95,
+        unit: ' mg/dL ',
+        recordedAt: DateTime(2026, 12, 18, 8),
+      );
+
+      expect(created.unit, 'mg/dL');
     });
   });
 }

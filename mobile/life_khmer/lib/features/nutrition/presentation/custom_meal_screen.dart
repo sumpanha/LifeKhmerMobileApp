@@ -11,8 +11,18 @@ import '../../dashboard/data/dashboard_repository.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/nutrition_models.dart';
 
+double? parsePortionGrams(String text) {
+  final raw = text.trim();
+  if (raw.isEmpty) return 100;
+  final number = double.tryParse(raw.replaceAll(',', '.'));
+  if (number == null || number <= 0 || number > 5000) return null;
+  return number;
+}
+
 class CustomMealScreen extends ConsumerStatefulWidget {
-  const CustomMealScreen({super.key});
+  const CustomMealScreen({super.key, this.initialDate});
+
+  final DateTime? initialDate;
 
   @override
   ConsumerState<CustomMealScreen> createState() => _CustomMealScreenState();
@@ -31,7 +41,7 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
   final _notesController = TextEditingController();
 
   MealType _mealType = MealType.lunch;
-  DateTime _consumedAt = DateTime.now();
+  late DateTime _consumedAt;
   bool _showMore = false;
   bool _saving = false;
   String? _error;
@@ -39,7 +49,8 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
   @override
   void initState() {
     super.initState();
-    _mealType = _defaultMealType(DateTime.now());
+    _consumedAt = consumedAtForDate(widget.initialDate);
+    _mealType = _defaultMealType(_consumedAt);
   }
 
   @override
@@ -114,8 +125,8 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
   Future<void> _submit() async {
     if (_saving || !_formKey.currentState!.validate()) return;
     final l10n = context.l10n;
-    final portion = _parse(_portionController.text, 100);
-    if (portion <= 0 || portion > 5000) {
+    final portion = parsePortionGrams(_portionController.text);
+    if (portion == null) {
       setState(() => _error = l10n.nutritionPortionInvalid);
       return;
     }
@@ -333,6 +344,12 @@ class _CustomMealScreenState extends ConsumerState<CustomMealScreen> {
                                         labelText:
                                             l10n.nutritionPortionGramsOptional,
                                       ),
+                                      validator: (value) {
+                                        return parsePortionGrams(value ?? '') ==
+                                                null
+                                            ? l10n.nutritionPortionInvalid
+                                            : null;
+                                      },
                                     ),
                                   ),
                                   const SizedBox(width: 12),

@@ -117,7 +117,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String tokenHash = TokenHasher.sha256Hex(request.refreshToken());
-        RefreshToken existing = refreshTokenRepository.findByTokenHash(tokenHash)
+        RefreshToken existing = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
                 .orElseThrow(() -> new UnauthorizedException("Invalid or expired refresh token"));
 
         if (!existing.isActive()) {

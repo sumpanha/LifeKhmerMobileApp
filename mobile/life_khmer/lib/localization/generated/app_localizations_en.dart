@@ -327,6 +327,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthUnit => 'Unit';
 
   @override
+  String get healthUnitRequired => 'Unit is required';
+
+  @override
   String get healthNotes => 'Notes (optional)';
 
   @override
@@ -633,6 +636,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get medToday => 'Today\'s Medications';
+
+  @override
+  String get medInactiveTitle => 'Inactive Medications';
 
   @override
   String get apptTitle => 'Appointments';

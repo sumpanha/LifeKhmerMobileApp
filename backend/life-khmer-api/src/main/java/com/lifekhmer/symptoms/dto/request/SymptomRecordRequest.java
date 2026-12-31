@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
@@ -22,5 +23,6 @@ public record SymptomRecordRequest(
         String notes,
 
         @NotNull(message = "Recorded at time is required")
+        @PastOrPresent(message = "Recorded time cannot be in the future")
         LocalDateTime recordedAt
 ) {}

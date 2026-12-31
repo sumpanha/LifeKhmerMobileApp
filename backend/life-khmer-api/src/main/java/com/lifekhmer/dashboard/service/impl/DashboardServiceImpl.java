@@ -74,7 +74,7 @@ public class DashboardServiceImpl implements DashboardService {
                 profile,
                 buildNutritionToday(userId),
                 buildHealthSnapshot(userId),
-                buildRecentMeals(userId),
+                buildTodaysMeals(userId),
                 buildRecentMeasurements(userId),
                 buildUpcomingAppointments(userId),
                 buildActiveMedicationSummaries(userId),
@@ -112,7 +112,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         List<MedicationResponse> activeMedications =
-                medicationRepository.findByUserIdAndActiveTrue(userId).stream()
+                medicationRepository.findActiveByUserIdOnDate(userId, LocalDate.now()).stream()
                         .limit(5)
                         .map(this::mapMedication)
                         .toList();
@@ -135,7 +135,7 @@ public class DashboardServiceImpl implements DashboardService {
                 dailyNutrition,
                 DEFAULT_TARGET_CALORIES,
                 latestMeasurements,
-                buildRecentMeals(userId),
+                buildTodaysMeals(userId),
                 activeMedications,
                 upcomingAppointments,
                 appointmentRepository.countByUserId(userId),
@@ -170,7 +170,7 @@ public class DashboardServiceImpl implements DashboardService {
             LocalDateTime start = today.atStartOfDay();
             LocalDateTime end = today.plusDays(1).atStartOfDay();
 
-            var meals = mealRepository.findByUserIdAndConsumedAtBetween(
+            var meals = mealRepository.findByUserIdAndConsumedAtRange(
                     userId, start, end, Pageable.unpaged()).getContent();
 
             return new DashboardOverviewResponse.NutritionTodaySummary(
@@ -227,13 +227,14 @@ public class DashboardServiceImpl implements DashboardService {
         }
     }
 
-    private List<DashboardOverviewResponse.RecentMealSummary> buildRecentMeals(UUID userId) {
+    private List<DashboardOverviewResponse.RecentMealSummary> buildTodaysMeals(UUID userId) {
         try {
-            LocalDateTime to = LocalDateTime.now();
-            LocalDateTime from = to.minusDays(7);
+            LocalDate today = LocalDate.now();
+            LocalDateTime from = today.atStartOfDay();
+            LocalDateTime to = today.plusDays(1).atStartOfDay();
             Pageable pageable = PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "consumedAt"));
 
-            return mealRepository.findByUserIdAndConsumedAtBetween(userId, from, to, pageable)
+            return mealRepository.findByUserIdAndConsumedAtRange(userId, from, to, pageable)
                     .getContent()
                     .stream()
                     .map(meal -> new DashboardOverviewResponse.RecentMealSummary(
@@ -245,7 +246,7 @@ public class DashboardServiceImpl implements DashboardService {
                     ))
                     .toList();
         } catch (Exception exception) {
-            log.error("Failed to build recent meals for user {}: {}", userId, exception.getMessage());
+            log.error("Failed to build today's meals for user {}: {}", userId, exception.getMessage());
             return Collections.emptyList();
         }
     }
@@ -256,7 +257,7 @@ public class DashboardServiceImpl implements DashboardService {
             LocalDateTime from = to.minusDays(30);
             Pageable pageable = PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "recordedAt"));
 
-            return healthMeasurementRepository.findByUserIdAndRecordedAtBetween(userId, from, to, pageable)
+            return healthMeasurementRepository.findByUserIdAndRecordedAtRange(userId, from, to, pageable)
                     .getContent()
                     .stream()
                     .map(measurement -> new DashboardOverviewResponse.RecentMeasurementSummary(
@@ -299,7 +300,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     private List<DashboardOverviewResponse.ActiveMedicationSummary> buildActiveMedicationSummaries(UUID userId) {
         try {
-            return medicationRepository.findByUserIdAndActiveTrue(userId)
+            return medicationRepository.findActiveByUserIdOnDate(userId, LocalDate.now())
                     .stream()
                     .limit(5)
                     .map(medication -> new DashboardOverviewResponse.ActiveMedicationSummary(
@@ -324,7 +325,7 @@ public class DashboardServiceImpl implements DashboardService {
                 medication.getInstructions(),
                 medication.getStartDate(),
                 medication.getEndDate(),
-                medication.isActive(),
+                medication.isActiveOn(LocalDate.now()),
                 medication.getCreatedAt(),
                 medication.getUpdatedAt()
         );

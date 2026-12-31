@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lifekhmer.accounts.entity.User;
 import com.lifekhmer.accounts.repository.UserRepository;
 import com.lifekhmer.common.exception.BadRequestException;
+import com.lifekhmer.common.exception.ConflictException;
 import com.lifekhmer.common.exception.PayloadTooLargeException;
 import com.lifekhmer.common.exception.ResourceNotFoundException;
 import com.lifekhmer.common.exception.ServiceUnavailableException;
@@ -37,6 +38,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -52,6 +54,7 @@ public class FoodAnalysisServiceImpl implements FoodAnalysisService {
     private static final Set<String> ALLOWED_CONTENT_TYPES =
             Set.of("image/jpeg", "image/png", "image/webp");
     private static final BigDecimal DEFAULT_PORTION_GRAMS = BigDecimal.valueOf(250);
+    private static final BigDecimal MAX_PORTION_GRAMS = BigDecimal.valueOf(5000);
 
     private final FoodAnalysisRepository foodAnalysisRepository;
     private final FoodRepository foodRepository;
@@ -125,11 +128,20 @@ public class FoodAnalysisServiceImpl implements FoodAnalysisService {
     @Override
     @Transactional
     public MealResponse confirmAndSaveMeal(UUID id, ConfirmFoodAnalysisRequest request) {
-        FoodAnalysis analysis = getOwnedAnalysis(id);
+        FoodAnalysis analysis = getOwnedAnalysisForUpdate(id);
         User user = getCurrentUser();
 
+        if ("CONFIRMED".equals(analysis.getStatus())) {
+            throw new ConflictException("Food analysis has already been confirmed");
+        }
         if (request.portionGrams() == null || request.portionGrams().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestException("Portion must be greater than zero");
+        }
+        if (request.portionGrams().compareTo(MAX_PORTION_GRAMS) > 0) {
+            throw new BadRequestException("Portion must not exceed 5000 grams");
+        }
+        if (request.consumedAt() != null && request.consumedAt().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Consumed time cannot be in the future");
         }
 
         String foodName = (request.customFoodName() != null && !request.customFoodName().isBlank())
@@ -290,13 +302,11 @@ public class FoodAnalysisServiceImpl implements FoodAnalysisService {
     }
 
     private Optional<Food> findMatchingFood(String foodName) {
-        String normalizedName = foodName.trim().toLowerCase();
-        return foodRepository.findAll().stream()
-                .filter(food -> {
-                    String catalogName = food.getName() == null ? "" : food.getName().toLowerCase();
-                    return catalogName.contains(normalizedName) || normalizedName.contains(catalogName);
-                })
-                .findFirst();
+        return foodRepository.findByNormalizedName(normalizeFoodName(foodName));
+    }
+
+    private String normalizeFoodName(String foodName) {
+        return foodName.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
     }
 
     private String normalizeContentType(String contentType) {
@@ -342,6 +352,11 @@ public class FoodAnalysisServiceImpl implements FoodAnalysisService {
 
     private FoodAnalysis getOwnedAnalysis(UUID id) {
         return foodAnalysisRepository.findByIdAndUserId(id, currentUserService.getCurrentUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Food analysis not found"));
+    }
+
+    private FoodAnalysis getOwnedAnalysisForUpdate(UUID id) {
+        return foodAnalysisRepository.findByIdAndUserIdForUpdate(id, currentUserService.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Food analysis not found"));
     }
 

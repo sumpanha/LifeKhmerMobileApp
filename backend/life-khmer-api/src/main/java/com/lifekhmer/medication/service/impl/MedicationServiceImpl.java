@@ -2,6 +2,7 @@ package com.lifekhmer.medication.service.impl;
 
 import com.lifekhmer.accounts.entity.User;
 import com.lifekhmer.accounts.repository.UserRepository;
+import com.lifekhmer.common.exception.BadRequestException;
 import com.lifekhmer.common.exception.ResourceNotFoundException;
 import com.lifekhmer.medication.dto.request.MedicationLogRequest;
 import com.lifekhmer.medication.dto.request.MedicationRequest;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -37,6 +39,7 @@ public class MedicationServiceImpl implements MedicationService {
     @Override
     @Transactional
     public MedicationResponse createMedication(MedicationRequest request) {
+        validateDateRange(request);
         User user = getCurrentUser();
 
         Medication medication = new Medication();
@@ -55,7 +58,11 @@ public class MedicationServiceImpl implements MedicationService {
     @Override
     @Transactional(readOnly = true)
     public Page<MedicationResponse> listMedications(int page, int size) {
-        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), 100),
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
         return medicationRepository.findByUserId(currentUserService.getCurrentUserId(), pageable)
                 .map(this::mapMedication);
     }
@@ -63,7 +70,10 @@ public class MedicationServiceImpl implements MedicationService {
     @Override
     @Transactional(readOnly = true)
     public List<MedicationResponse> listActiveMedications() {
-        return medicationRepository.findByUserIdAndActiveTrue(currentUserService.getCurrentUserId())
+        return medicationRepository.findActiveByUserIdOnDate(
+                        currentUserService.getCurrentUserId(),
+                        LocalDate.now()
+                )
                 .stream()
                 .map(this::mapMedication)
                 .toList();
@@ -79,6 +89,7 @@ public class MedicationServiceImpl implements MedicationService {
     @Override
     @Transactional
     public MedicationResponse updateMedication(UUID id, MedicationRequest request) {
+        validateDateRange(request);
         Medication medication = getOwnedMedication(id);
         medication.setName(request.name().trim());
         medication.setDosage(request.dosage().trim());
@@ -120,9 +131,19 @@ public class MedicationServiceImpl implements MedicationService {
     @Override
     @Transactional(readOnly = true)
     public Page<MedicationLogResponse> listLogs(int page, int size) {
-        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "scheduledTime"));
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), 100),
+                Sort.by(Sort.Direction.DESC, "scheduledTime")
+        );
         return medicationLogRepository.findByUserId(currentUserService.getCurrentUserId(), pageable)
                 .map(this::mapLog);
+    }
+
+    private void validateDateRange(MedicationRequest request) {
+        if (request.endDate() != null && request.endDate().isBefore(request.startDate())) {
+            throw new BadRequestException("End date must be on or after start date");
+        }
     }
 
     private Medication getOwnedMedication(UUID id) {
@@ -144,7 +165,7 @@ public class MedicationServiceImpl implements MedicationService {
                 m.getInstructions(),
                 m.getStartDate(),
                 m.getEndDate(),
-                m.isActive(),
+                m.isActiveOn(LocalDate.now()),
                 m.getCreatedAt(),
                 m.getUpdatedAt()
         );

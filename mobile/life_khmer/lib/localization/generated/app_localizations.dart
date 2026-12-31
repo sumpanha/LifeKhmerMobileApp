@@ -710,6 +710,12 @@ abstract class AppLocalizations {
   /// **'Unit'**
   String get healthUnit;
 
+  /// No description provided for @healthUnitRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit is required'**
+  String get healthUnitRequired;
+
   /// No description provided for @healthNotes.
   ///
   /// In en, this message translates to:
@@ -1315,6 +1321,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today\'s Medications'**
   String get medToday;
+
+  /// No description provided for @medInactiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive Medications'**
+  String get medInactiveTitle;
 
   /// No description provided for @apptTitle.
   ///

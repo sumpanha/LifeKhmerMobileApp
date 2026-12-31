@@ -21,7 +21,7 @@ enum MeasurementType {
     MeasurementType.temperature => '°C',
     MeasurementType.bloodPressure => 'mmHg',
     MeasurementType.heartRate => 'bpm',
-    MeasurementType.other => 'unit',
+    MeasurementType.other => '',
   };
 
   bool get needsSecondary => this == MeasurementType.bloodPressure;

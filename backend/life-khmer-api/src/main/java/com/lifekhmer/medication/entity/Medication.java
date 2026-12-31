@@ -62,4 +62,11 @@ public class Medication {
     void preUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    public boolean isActiveOn(LocalDate date) {
+        if (!active || startDate == null || startDate.isAfter(date)) {
+            return false;
+        }
+        return endDate == null || !endDate.isBefore(date);
+    }
 }

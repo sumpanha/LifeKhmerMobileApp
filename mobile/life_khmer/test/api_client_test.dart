@@ -144,6 +144,46 @@ void main() {
     },
   );
 
+  test('clones multipart data when retrying after a 401 refresh', () async {
+    await storage.saveTokens(
+      accessToken: 'old-access',
+      refreshToken: 'old-refresh',
+    );
+    Object? firstUpload;
+    var uploadCalls = 0;
+    adapter = FakeAdapter((options) {
+      final path = options.uri.path;
+      if (path.endsWith('/auth/refresh')) {
+        return apiOk({
+          'accessToken': 'new-access',
+          'refreshToken': 'new-refresh',
+        });
+      }
+      if (path.endsWith('/scan/analyze')) {
+        uploadCalls++;
+        if (uploadCalls == 1) {
+          firstUpload = options.data;
+          return apiError('expired', status: 401);
+        }
+        expect(options.data, isA<FormData>());
+        expect(identical(options.data, firstUpload), isFalse);
+        return apiOk({'id': 'analysis-1'});
+      }
+      return apiError('unexpected', status: 500);
+    });
+    final client = createClient();
+
+    final data = await client.postMultipart(
+      'scan/analyze',
+      FormData.fromMap({
+        'image': MultipartFile.fromBytes([1, 2, 3], filename: 'meal.jpg'),
+      }),
+    );
+
+    expect(data, {'id': 'analysis-1'});
+    expect(uploadCalls, 2);
+  });
+
   test('rejects success=false envelopes and maps server failures', () async {
     var call = 0;
     adapter = FakeAdapter((options) {

@@ -329,6 +329,9 @@ class AppLocalizationsKm extends AppLocalizations {
   String get healthUnit => 'ឯកតា';
 
   @override
+  String get healthUnitRequired => 'ត្រូវបញ្ចូលឯកតា';
+
+  @override
   String get healthNotes => 'កំណត់សម្គាល់ (ជម្រើស)';
 
   @override
@@ -637,6 +640,9 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get medToday => 'ថ្នាំប្រចាំថ្ងៃនេះ';
+
+  @override
+  String get medInactiveTitle => 'ថ្នាំមិនកំពុងប្រើប្រាស់';
 
   @override
   String get apptTitle => 'ការណាត់ជួបគ្រូពេទ្យ';

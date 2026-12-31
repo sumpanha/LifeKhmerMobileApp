@@ -78,15 +78,15 @@ public class HealthMeasurementServiceImpl implements HealthMeasurementService {
         if (familyMemberId != null) {
             resolveFamilyMember(familyMemberId, userId);
             return (type == null
-                    ? repo.findByUserIdAndFamilyMemberIdAndRecordedAtBetween(
+                    ? repo.findByUserIdAndFamilyMemberIdAndRecordedAtRange(
                             userId, familyMemberId, start, end, pageable)
-                    : repo.findByUserIdAndFamilyMemberIdAndMeasurementTypeAndRecordedAtBetween(
+                    : repo.findByUserIdAndFamilyMemberIdAndMeasurementTypeAndRecordedAtRange(
                             userId, familyMemberId, type, start, end, pageable))
                     .map(mapper::response);
         }
         return (type == null
-                ? repo.findByUserIdAndRecordedAtBetween(userId, start, end, pageable)
-                : repo.findByUserIdAndMeasurementTypeAndRecordedAtBetween(userId, type, start, end, pageable))
+                ? repo.findByUserIdAndRecordedAtRange(userId, start, end, pageable)
+                : repo.findByUserIdAndMeasurementTypeAndRecordedAtRange(userId, type, start, end, pageable))
                 .map(mapper::response);
     }
 

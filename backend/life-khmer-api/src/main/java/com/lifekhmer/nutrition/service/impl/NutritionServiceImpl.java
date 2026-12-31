@@ -147,7 +147,7 @@ public class NutritionServiceImpl implements NutritionService {
         );
 
         return meals
-                .findByUserIdAndConsumedAtBetween(current.getCurrentUserId(), start, end, pageable)
+                .findByUserIdAndConsumedAtRange(current.getCurrentUserId(), start, end, pageable)
                 .map(this::meal);
     }
 
@@ -157,7 +157,7 @@ public class NutritionServiceImpl implements NutritionService {
         LocalDate d = date == null ? LocalDate.now() : date;
 
         List<Meal> list = meals
-                .findByUserIdAndConsumedAtBetween(
+                .findByUserIdAndConsumedAtRange(
                         current.getCurrentUserId(),
                         d.atStartOfDay(),
                         d.plusDays(1).atStartOfDay(),

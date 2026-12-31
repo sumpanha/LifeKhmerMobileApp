@@ -14,7 +14,7 @@ class MedicationRepository {
   Future<List<Medication>> listAll() async {
     final all = <Medication>[];
     var page = 0;
-    while (page < 20) {
+    while (true) {
       final data = await _api.get(
         'medications',
         query: {'page': page, 'size': 100},
@@ -39,7 +39,7 @@ class MedicationRepository {
   Future<List<MedicationLog>> listLogs() async {
     final all = <MedicationLog>[];
     var page = 0;
-    while (page < 10) {
+    while (true) {
       final data = await _api.get(
         'medications/logs',
         query: {'page': page, 'size': 100},

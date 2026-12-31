@@ -17,7 +17,7 @@ class HealthRepository {
   }) async {
     final all = <HealthMeasurement>[];
     var page = 0;
-    while (page < 20) {
+    while (true) {
       final data = await _api.get(
         'health/measurements',
         query: {
@@ -38,6 +38,7 @@ class HealthRepository {
   Future<HealthMeasurement> create({
     required MeasurementType type,
     required double value,
+    required String unit,
     double? secondaryValue,
     required DateTime recordedAt,
     String? notes,
@@ -47,7 +48,7 @@ class HealthRepository {
       'measurementType': type.apiValue,
       'value': value,
       'secondaryValue': ?secondaryValue,
-      'unit': type.defaultUnit,
+      'unit': unit.trim(),
       'recordedAt': formatApiDateTime(recordedAt),
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       'familyMemberId': ?familyMemberId,

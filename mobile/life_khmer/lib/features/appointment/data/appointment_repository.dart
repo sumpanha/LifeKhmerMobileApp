@@ -14,7 +14,7 @@ class AppointmentRepository {
   Future<List<Appointment>> listAll() async {
     final all = <Appointment>[];
     var page = 0;
-    while (page < 20) {
+    while (true) {
       final data = await _api.get(
         'appointments',
         query: {'page': page, 'size': 100},

@@ -606,6 +606,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     TextFormField(
                       controller: _customNameController,
                       enabled: !busy,
+                      maxLength: 150,
                       decoration: InputDecoration(
                         labelText: l10n.scanCustomFoodName,
                         prefixIcon: const Icon(Icons.edit_outlined),

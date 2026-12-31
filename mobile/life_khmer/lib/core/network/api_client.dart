@@ -53,6 +53,9 @@ class ApiClient {
             final access = await _tokenStorage.readAccessToken();
             request.headers['Authorization'] = 'Bearer $access';
             request.extra = {...request.extra, 'retried': true};
+            if (request.data is FormData) {
+              request.data = (request.data as FormData).clone();
+            }
             final response = await dio.fetch<dynamic>(request);
             handler.resolve(response);
           } catch (retryError) {

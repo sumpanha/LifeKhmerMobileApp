@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -69,7 +70,7 @@ class DashboardServiceTest {
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
         // Mock meals - today's nutrition and recent meals
-        when(mealRepository.findByUserIdAndConsumedAtBetween(
+        when(mealRepository.findByUserIdAndConsumedAtRange(
                 eq(userId), any(LocalDateTime.class), any(LocalDateTime.class), any(Pageable.class)))
                 .thenReturn(Page.empty());
 
@@ -79,7 +80,7 @@ class DashboardServiceTest {
                 .thenReturn(Optional.empty());
 
         // Mock recent measurements
-        when(healthMeasurementRepository.findByUserIdAndRecordedAtBetween(
+        when(healthMeasurementRepository.findByUserIdAndRecordedAtRange(
                 eq(userId), any(LocalDateTime.class), any(LocalDateTime.class), any(Pageable.class)))
                 .thenReturn(Page.empty());
 
@@ -89,7 +90,7 @@ class DashboardServiceTest {
                 .thenReturn(List.of());
 
         // Mock medications
-        when(medicationRepository.findByUserIdAndActiveTrue(userId)).thenReturn(List.of());
+        when(medicationRepository.findActiveByUserIdOnDate(eq(userId), any(LocalDate.class))).thenReturn(List.of());
 
         // Execute
         DashboardOverviewResponse response = dashboardService.getOverview();
@@ -112,13 +113,13 @@ class DashboardServiceTest {
 
         when(currentUserService.getCurrentUserId()).thenReturn(userId);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(mealRepository.findByUserIdAndConsumedAtBetween(
+        when(mealRepository.findByUserIdAndConsumedAtRange(
                 eq(userId), any(LocalDateTime.class), any(LocalDateTime.class), any(Pageable.class)))
                 .thenReturn(Page.empty());
         when(healthMeasurementRepository.findFirstByUserIdAndMeasurementTypeOrderByRecordedAtDesc(
                 eq(userId), any(MeasurementType.class)))
                 .thenReturn(Optional.empty());
-        when(medicationRepository.findByUserIdAndActiveTrue(userId)).thenReturn(List.of());
+        when(medicationRepository.findActiveByUserIdOnDate(eq(userId), any(LocalDate.class))).thenReturn(List.of());
         when(appointmentRepository.findByUserIdAndAppointmentTimeAfterAndStatusOrderByAppointmentTimeAsc(
                 eq(userId), any(LocalDateTime.class), eq("SCHEDULED")))
                 .thenReturn(List.of());

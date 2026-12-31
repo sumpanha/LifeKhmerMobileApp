@@ -14,7 +14,7 @@ class SymptomRepository {
   Future<List<SymptomRecord>> listAll() async {
     final all = <SymptomRecord>[];
     var page = 0;
-    while (page < 20) {
+    while (true) {
       final data = await _api.get(
         'symptoms',
         query: {'page': page, 'size': 100},

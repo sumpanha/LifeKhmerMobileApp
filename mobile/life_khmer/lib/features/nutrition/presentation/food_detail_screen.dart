@@ -5,15 +5,17 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/l10n/food_localization.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/food_image.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import '../data/nutrition_repository.dart';
 
 class FoodDetailScreen extends ConsumerWidget {
-  const FoodDetailScreen({super.key, required this.foodId});
+  const FoodDetailScreen({super.key, required this.foodId, this.selectedDate});
 
   final String foodId;
+  final DateTime? selectedDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -159,8 +161,12 @@ class FoodDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
                 FilledButton.icon(
-                  onPressed: () =>
-                      context.push('/nutrition/foods/${item.id}/add'),
+                  onPressed: () {
+                    final query = selectedDate == null
+                        ? ''
+                        : '?date=${formatApiDate(selectedDate!)}';
+                    context.push('/nutrition/foods/${item.id}/add$query');
+                  },
                   icon: Icon(
                     authenticated ? Icons.add_rounded : Icons.lock_outline,
                   ),

@@ -27,7 +27,7 @@ public class HealthMeasurementMapper {
         measurement.setMeasurementType(request.measurementType());
         measurement.setValue(request.value());
         measurement.setSecondaryValue(request.secondaryValue());
-        measurement.setUnit(request.unit().trim().toLowerCase());
+        measurement.setUnit(request.unit().trim());
         measurement.setRecordedAt(request.recordedAt());
         measurement.setNotes(request.notes());
     }
